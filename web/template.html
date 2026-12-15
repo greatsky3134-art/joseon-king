@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조선 난세록: 이몽학의 꿈 (베타)</title>
+<meta name="claude:search" content="조선 시대 도적단을 이끄는 5×3 격자 턴제 전략 게임의 베타 버전. 단장을 고르고 15칸에 검, 도끼, 창, 궁, 화기 단원을 편성해 임무 10개의 전투를 치른다. 어두운 먹색 화면에 격자 두 개가 위아래로 마주 선다. 택틱스, 오토배틀러, 덱 편성 게임.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap">
+<style>
+:root{--ink:#15130f;--panel:#201c16;--panel2:#1b1813;--line:#4a4336;--text:#efe8d8;--muted:#b5ac97;--gold:#d9b25a;--goldt:#f0d58a;--jade:#6fb8a0;--red:#d9574a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.45}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+main{max-width:440px;margin:0 auto;padding:12px 12px 28px}
+h1,h2{font-family:'Noto Serif KR',serif;margin:0}
+.small{font-size:12px;color:var(--muted);display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.hero{padding:10px 4px 14px}
+.hero h1{font-size:24px;color:var(--goldt)}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.beta{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#3a3016;color:var(--goldt);font:700 11px 'Noto Sans KR',sans-serif;vertical-align:middle}
+.sec{margin:16px 4px 8px;font-size:15px;color:var(--goldt)}
+#leaders{display:grid;gap:8px}
+.lead,.mission{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.lead.on{border-color:var(--gold);background:#2b2415}
+.lead strong{font-family:'Noto Serif KR',serif;font-size:16px}
+.tag{margin-left:8px;font-size:12px;color:var(--jade)}
+.rowbtn{display:flex;gap:8px;align-items:center;margin-top:8px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#24201a;font-weight:700;font-size:14px}
+.btn.pri{border-color:var(--jade);background:#1c2f2a;color:#dff3ec}
+.btn.gold{border-color:var(--gold);background:#3a3016;color:#fbeec4}
+#missions{display:grid;gap:8px}
+.mtop{display:flex;justify-content:space-between;gap:8px}
+.done{font-size:12px;color:var(--jade);font-weight:700;white-space:nowrap}
+details{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px;color:var(--muted)}
+summary{color:var(--text);font-weight:700;cursor:pointer}
+details li{margin:4px 0}
+</style>
+<section id="home">
+<div class="hero">
+<h1>조선 난세록<span class="beta">베타 0.1</span></h1>
+<p>이몽학의 꿈 · 가상의 조선을 무대로 한 이야기이며 실제 역사와 다릅니다. 그림은 임시 표시입니다.</p>
+</div>
+<h2 class="sec">단장 고르기</h2>
+<div id="leaders"></div>
+<div class="rowbtn"><button type="button" class="btn gold" id="btnForm">편성 바꾸기</button><span class="small" id="deckName"></span></div>
+<h2 class="sec">임무</h2>
+<div id="missions"></div>
+<details>
+<summary>전투 규칙 요약</summary>
+<ul>
+<li>아군 15칸과 적 15칸이 마주 섭니다. 위쪽이 적, 아래쪽이 아군이고 서로 가까운 줄이 선봉입니다.</li>
+<li>매 턴 전원이 자동으로 공격합니다. 검과 도끼는 자기 열의 맨 앞에 서야 공격하고, 창은 중군에서도 찌릅니다.</li>
+<li>궁과 화기는 뒤쪽 적도 쏩니다. 앞에 아군이 서 있는 적은 원거리 피해를 덜 받습니다.</li>
+<li>턴마다 지시를 세 번 쓸 수 있습니다. 집중은 원거리 표적 지정, 방어는 피해 절반, 교대는 자리 바꾸기입니다.</li>
+<li>기세가 가득 차면 단장 필살기를 쓸 수 있습니다. 같은 무기 5명이면 덱 필살기가 저절로 나갑니다.</li>
+<li>단장이 쓰러지면 집니다. 적 두목을 쓰러뜨리거나 전멸시키면 이깁니다. 30턴을 넘기면 남은 체력으로 가립니다.</li>
+</ul>
+</details>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));gap:5px;align-items:stretch}
+.rowlab{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);writing-mode:vertical-rl}
+.cell{position:relative;min-height:56px;padding:4px 2px 9px;border-radius:9px;border:1.5px solid var(--line);background:#2a251d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow:visible}
+.cell.empty{background:transparent;border-style:dashed;opacity:.6}
+.cell.ally{border-color:#3f6a5d}.cell.enemy{border-color:#7a3a33}
+.cell.leader{border-color:var(--gold);border-width:2.5px}
+.cell.sel{outline:3px solid var(--goldt);outline-offset:1px}
+.cell.focus{outline:3px solid var(--red);outline-offset:1px}
+.glyph{font:700 19px 'Noto Serif KR',serif;line-height:1.1}
+.nm{font-size:10px;color:#e6dfcd;line-height:1.1;white-space:nowrap}
+.w-sword{background:#33505f}.w-axe{background:#6a4127}.w-spear{background:#415b33}.w-bow{background:#5d4e26}
+.w-gun{background:#4d3f5d}.w-sj{background:#5d3349}.w-tiger{background:#7a4f17}.w-club{background:#285c5c}
+.cell.enemy.w-sword,.cell.enemy.w-axe,.cell.enemy.w-spear,.cell.enemy.w-bow,.cell.enemy.w-gun,.cell.enemy.w-sj{filter:saturate(.75) brightness(.9)}
+.hpbar{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:2px;background:#0e0c09;overflow:hidden}
+.hpfill{display:block;height:100%;background:var(--jade);transition:width .15s}
+.enemy .hpfill{background:var(--red)}
+.tags{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:0 4px;border-radius:6px;background:#0e0c09;color:var(--goldt);font-size:9px;white-space:nowrap}
+.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.pbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#24201a;font-size:13px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:3px 9px;border-radius:999px;background:#24201a;font-size:12px;color:var(--muted)}
+.chip.jade{background:#1c2f2a;color:#bfe5d8}.chip.gold{background:#3a3016;color:var(--goldt);font-weight:700}
+</style>
+<section id="form" hidden>
+<div class="rowbtn" style="justify-content:space-between"><h2 id="formTitle" style="font-size:18px;color:var(--goldt)">편성</h2><button type="button" class="btn" id="btnFormBack">완료</button></div>
+<p class="small" id="formHint" style="margin:8px 0"></p>
+<div class="grid" id="formGrid"></div>
+<div class="pal" id="palette"></div>
+<div class="chips" id="formTraits"></div>
+<div class="rowbtn"><button type="button" class="btn" id="btnPreset">추천 편성으로 되돌리기</button></div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top h2{font-size:16px;color:var(--goldt)}
+.pill{padding:4px 9px;border-radius:8px;background:#24201a;font-size:12px;white-space:nowrap}
+.gbox{margin:8px 0;padding:8px 10px;border-radius:12px;background:var(--panel2)}
+.grow{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.gauge{height:8px;border-radius:999px;background:#0e0c09;overflow:hidden}
+.gauge span{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.gauge.e span{background:var(--red)}
+.warn{margin-top:6px;padding:5px 8px;border-radius:8px;background:#4a1f1a;color:#ffd9d2;font-size:12px;font-weight:700}
+.field{position:relative}
+.mid{height:10px}
+.ults{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ults .btn.armed{outline:3px solid var(--goldt)}
+.cmd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.cmd .btn.on{border-color:var(--goldt);background:#3a3016}
+.dots{display:flex;gap:5px;align-items:center}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid #5b6a62}.dot.on{background:var(--jade);border-color:var(--jade)}
+.act{display:grid;grid-template-columns:2fr 1.3fr 1fr;gap:6px;margin-top:8px}
+#log{margin-top:8px;min-height:36px;font-size:12px;color:var(--muted)}
+.cell.acting{transform:scale(1.1);z-index:2;box-shadow:0 0 0 2px var(--goldt)}
+.cell.hit{animation:shake .25s}
+.cell.dead{opacity:.15;transition:opacity .3s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.float{position:absolute;top:-4px;left:50%;transform:translateX(-50%);font:700 13px 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;animation:rise .8s forwards;z-index:3}
+.float.note{color:var(--goldt)}
+@keyframes rise{to{top:-26px;opacity:0}}
+.banner{position:absolute;left:0;right:0;top:42%;z-index:5;padding:10px;text-align:center;border-top:2px solid;border-bottom:2px solid;background:rgba(21,19,15,.93)}
+.banner small{display:block;font-size:12px;color:var(--muted)}
+.banner strong{font:700 24px 'Noto Serif KR',serif}
+.banner.a{border-color:var(--gold);color:var(--goldt)}.banner.e{border-color:var(--red);color:#ffb4aa}
+#result{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(10,9,7,.82);padding:20px}
+#result[hidden]{display:none}
+.card{width:100%;max-width:340px;padding:22px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);text-align:center}
+.card h2{font-size:30px}.win{color:var(--goldt)}.lose{color:#ffb4aa}
+</style>
+<section id="battle" hidden>
+<div class="top"><h2 id="bName"></h2><button type="button" class="btn" id="btnQuit" style="min-height:36px">나가기</button></div>
+<div class="rowbtn" style="margin-top:6px"><span class="pill" id="bTurn"></span><span class="pill" id="bWeather"></span></div>
+<div class="gbox"><div class="grow"><span id="eName"></span><span>적 기세</span></div><div class="gauge e"><span id="eGauge"></span></div><div class="warn" id="eWarn" hidden></div></div>
+<div class="field">
+<div class="grid" id="eGrid"></div>
+<div class="mid"></div>
+<div class="grid" id="aGrid"></div>
+<div class="banner" id="banner" hidden></div>
+</div>
+<div class="gbox"><div class="grow"><span id="aName"></span><span>아군 기세</span></div><div class="gauge"><span id="aGauge"></span></div>
+<div class="ults"><button type="button" class="btn gold" id="btnUlt"></button><button type="button" class="btn pri" id="btnPriv"></button></div>
+<div class="chips" id="deckChips"></div></div>
+<div class="rowbtn" style="justify-content:space-between"><span class="small">남은 지시</span><span class="dots" id="cmdDots"></span></div>
+<div class="cmd"><button type="button" class="btn" id="m_focus">집중</button><button type="button" class="btn" id="m_guard">방어</button><button type="button" class="btn" id="m_swap">교대</button></div>
+<p class="small" id="cmdHint" style="margin:6px 0 0;min-height:36px"></p>
+<div class="act"><button type="button" class="btn pri" id="btnGo">턴 진행</button><button type="button" class="btn" id="btnAuto">끝까지 자동</button><button type="button" class="btn" id="btnSpeed">속도 ×1</button></div>
+<p id="log" aria-live="polite"></p>
+<div id="result" hidden><div class="card"><h2 id="resTitle"></h2><p id="resText" class="small" style="margin:10px 0 16px"></p><div class="rowbtn" style="justify-content:center"><button type="button" class="btn pri" id="btnRetry">다시 하기</button><button type="button" class="btn" id="btnList">임무 목록</button></div></div></div>
+</section>
+
+</main>
+<script>/*ENGINE*/</script>
+<script>/*UI*/</script>
+</body>
+</html>

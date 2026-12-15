@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조선 난세록: 이몽학의 꿈 (베타)</title>
+<meta name="claude:search" content="조선 시대 도적단을 이끄는 5×3 격자 턴제 전략 게임의 베타 버전. 단장을 고르고 15칸에 검, 도끼, 창, 궁, 화기 단원을 편성해 임무 10개의 전투를 치른다. 어두운 먹색 화면에 격자 두 개가 위아래로 마주 선다. 택틱스, 오토배틀러, 덱 편성 게임.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap">
+<style>
+:root{--ink:#15130f;--panel:#201c16;--panel2:#1b1813;--line:#4a4336;--text:#efe8d8;--muted:#b5ac97;--gold:#d9b25a;--goldt:#f0d58a;--jade:#6fb8a0;--red:#d9574a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.45}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+main{max-width:440px;margin:0 auto;padding:12px 12px 28px}
+h1,h2{font-family:'Noto Serif KR',serif;margin:0}
+.small{font-size:12px;color:var(--muted);display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.hero{padding:10px 4px 14px}
+.hero h1{font-size:24px;color:var(--goldt)}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.beta{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#3a3016;color:var(--goldt);font:700 11px 'Noto Sans KR',sans-serif;vertical-align:middle}
+.sec{margin:16px 4px 8px;font-size:15px;color:var(--goldt)}
+#leaders{display:grid;gap:8px}
+.lead,.mission{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.lead.on{border-color:var(--gold);background:#2b2415}
+.lead strong{font-family:'Noto Serif KR',serif;font-size:16px}
+.tag{margin-left:8px;font-size:12px;color:var(--jade)}
+.rowbtn{display:flex;gap:8px;align-items:center;margin-top:8px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#24201a;font-weight:700;font-size:14px}
+.btn.pri{border-color:var(--jade);background:#1c2f2a;color:#dff3ec}
+.btn.gold{border-color:var(--gold);background:#3a3016;color:#fbeec4}
+#missions{display:grid;gap:8px}
+.mtop{display:flex;justify-content:space-between;gap:8px}
+.done{font-size:12px;color:var(--jade);font-weight:700;white-space:nowrap}
+details{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px;color:var(--muted)}
+summary{color:var(--text);font-weight:700;cursor:pointer}
+details li{margin:4px 0}
+</style>
+<section id="home">
+<div class="hero">
+<h1>조선 난세록<span class="beta">베타 0.1</span></h1>
+<p>이몽학의 꿈 · 가상의 조선을 무대로 한 이야기이며 실제 역사와 다릅니다. 그림은 임시 표시입니다.</p>
+</div>
+<h2 class="sec">단장 고르기</h2>
+<div id="leaders"></div>
+<div class="rowbtn"><button type="button" class="btn gold" id="btnForm">편성 바꾸기</button><span class="small" id="deckName"></span></div>
+<h2 class="sec">임무</h2>
+<div id="missions"></div>
+<details>
+<summary>전투 규칙 요약</summary>
+<ul>
+<li>아군 15칸과 적 15칸이 마주 섭니다. 위쪽이 적, 아래쪽이 아군이고 서로 가까운 줄이 선봉입니다.</li>
+<li>매 턴 전원이 자동으로 공격합니다. 검과 도끼는 자기 열의 맨 앞에 서야 공격하고, 창은 중군에서도 찌릅니다.</li>
+<li>궁과 화기는 뒤쪽 적도 쏩니다. 앞에 아군이 서 있는 적은 원거리 피해를 덜 받습니다.</li>
+<li>턴마다 지시를 세 번 쓸 수 있습니다. 집중은 원거리 표적 지정, 방어는 피해 절반, 교대는 자리 바꾸기입니다.</li>
+<li>기세가 가득 차면 단장 필살기를 쓸 수 있습니다. 같은 무기 5명이면 덱 필살기가 저절로 나갑니다.</li>
+<li>단장이 쓰러지면 집니다. 적 두목을 쓰러뜨리거나 전멸시키면 이깁니다. 30턴을 넘기면 남은 체력으로 가립니다.</li>
+</ul>
+</details>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));gap:5px;align-items:stretch}
+.rowlab{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);writing-mode:vertical-rl}
+.cell{position:relative;min-height:56px;padding:4px 2px 9px;border-radius:9px;border:1.5px solid var(--line);background:#2a251d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow:visible}
+.cell.empty{background:transparent;border-style:dashed;opacity:.6}
+.cell.ally{border-color:#3f6a5d}.cell.enemy{border-color:#7a3a33}
+.cell.leader{border-color:var(--gold);border-width:2.5px}
+.cell.sel{outline:3px solid var(--goldt);outline-offset:1px}
+.cell.focus{outline:3px solid var(--red);outline-offset:1px}
+.glyph{font:700 19px 'Noto Serif KR',serif;line-height:1.1}
+.nm{font-size:10px;color:#e6dfcd;line-height:1.1;white-space:nowrap}
+.w-sword{background:#33505f}.w-axe{background:#6a4127}.w-spear{background:#415b33}.w-bow{background:#5d4e26}
+.w-gun{background:#4d3f5d}.w-sj{background:#5d3349}.w-tiger{background:#7a4f17}.w-club{background:#285c5c}
+.cell.enemy.w-sword,.cell.enemy.w-axe,.cell.enemy.w-spear,.cell.enemy.w-bow,.cell.enemy.w-gun,.cell.enemy.w-sj{filter:saturate(.75) brightness(.9)}
+.hpbar{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:2px;background:#0e0c09;overflow:hidden}
+.hpfill{display:block;height:100%;background:var(--jade);transition:width .15s}
+.enemy .hpfill{background:var(--red)}
+.tags{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:0 4px;border-radius:6px;background:#0e0c09;color:var(--goldt);font-size:9px;white-space:nowrap}
+.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.pbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#24201a;font-size:13px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:3px 9px;border-radius:999px;background:#24201a;font-size:12px;color:var(--muted)}
+.chip.jade{background:#1c2f2a;color:#bfe5d8}.chip.gold{background:#3a3016;color:var(--goldt);font-weight:700}
+</style>
+<section id="form" hidden>
+<div class="rowbtn" style="justify-content:space-between"><h2 id="formTitle" style="font-size:18px;color:var(--goldt)">편성</h2><button type="button" class="btn" id="btnFormBack">완료</button></div>
+<p class="small" id="formHint" style="margin:8px 0"></p>
+<div class="grid" id="formGrid"></div>
+<div class="pal" id="palette"></div>
+<div class="chips" id="formTraits"></div>
+<div class="rowbtn"><button type="button" class="btn" id="btnPreset">추천 편성으로 되돌리기</button></div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top h2{font-size:16px;color:var(--goldt)}
+.pill{padding:4px 9px;border-radius:8px;background:#24201a;font-size:12px;white-space:nowrap}
+.gbox{margin:8px 0;padding:8px 10px;border-radius:12px;background:var(--panel2)}
+.grow{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.gauge{height:8px;border-radius:999px;background:#0e0c09;overflow:hidden}
+.gauge span{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.gauge.e span{background:var(--red)}
+.warn{margin-top:6px;padding:5px 8px;border-radius:8px;background:#4a1f1a;color:#ffd9d2;font-size:12px;font-weight:700}
+.field{position:relative}
+.mid{height:10px}
+.ults{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ults .btn.armed{outline:3px solid var(--goldt)}
+.cmd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.cmd .btn.on{border-color:var(--goldt);background:#3a3016}
+.dots{display:flex;gap:5px;align-items:center}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid #5b6a62}.dot.on{background:var(--jade);border-color:var(--jade)}
+.act{display:grid;grid-template-columns:2fr 1.3fr 1fr;gap:6px;margin-top:8px}
+#log{margin-top:8px;min-height:36px;font-size:12px;color:var(--muted)}
+.cell.acting{transform:scale(1.1);z-index:2;box-shadow:0 0 0 2px var(--goldt)}
+.cell.hit{animation:shake .25s}
+.cell.dead{opacity:.15;transition:opacity .3s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.float{position:absolute;top:-4px;left:50%;transform:translateX(-50%);font:700 13px 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;animation:rise .8s forwards;z-index:3}
+.float.note{color:var(--goldt)}
+@keyframes rise{to{top:-26px;opacity:0}}
+.banner{position:absolute;left:0;right:0;top:42%;z-index:5;padding:10px;text-align:center;border-top:2px solid;border-bottom:2px solid;background:rgba(21,19,15,.93)}
+.banner small{display:block;font-size:12px;color:var(--muted)}
+.banner strong{font:700 24px 'Noto Serif KR',serif}
+.banner.a{border-color:var(--gold);color:var(--goldt)}.banner.e{border-color:var(--red);color:#ffb4aa}
+#result{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(10,9,7,.82);padding:20px}
+#result[hidden]{display:none}
+.card{width:100%;max-width:340px;padding:22px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);text-align:center}
+.card h2{font-size:30px}.win{color:var(--goldt)}.lose{color:#ffb4aa}
+</style>
+<section id="battle" hidden>
+<div class="top"><h2 id="bName"></h2><button type="button" class="btn" id="btnQuit" style="min-height:36px">나가기</button></div>
+<div class="rowbtn" style="margin-top:6px"><span class="pill" id="bTurn"></span><span class="pill" id="bWeather"></span></div>
+<div class="gbox"><div class="grow"><span id="eName"></span><span>적 기세</span></div><div class="gauge e"><span id="eGauge"></span></div><div class="warn" id="eWarn" hidden></div></div>
+<div class="field">
+<div class="grid" id="eGrid"></div>
+<div class="mid"></div>
+<div class="grid" id="aGrid"></div>
+<div class="banner" id="banner" hidden></div>
+</div>
+<div class="gbox"><div class="grow"><span id="aName"></span><span>아군 기세</span></div><div class="gauge"><span id="aGauge"></span></div>
+<div class="ults"><button type="button" class="btn gold" id="btnUlt"></button><button type="button" class="btn pri" id="btnPriv"></button></div>
+<div class="chips" id="deckChips"></div></div>
+<div class="rowbtn" style="justify-content:space-between"><span class="small">남은 지시</span><span class="dots" id="cmdDots"></span></div>
+<div class="cmd"><button type="button" class="btn" id="m_focus">집중</button><button type="button" class="btn" id="m_guard">방어</button><button type="button" class="btn" id="m_swap">교대</button></div>
+<p class="small" id="cmdHint" style="margin:6px 0 0;min-height:36px"></p>
+<div class="act"><button type="button" class="btn pri" id="btnGo">턴 진행</button><button type="button" class="btn" id="btnAuto">끝까지 자동</button><button type="button" class="btn" id="btnSpeed">속도 ×1</button></div>
+<p id="log" aria-live="polite"></p>
+<div id="result" hidden><div class="card"><h2 id="resTitle"></h2><p id="resText" class="small" style="margin:10px 0 16px"></p><div class="rowbtn" style="justify-content:center"><button type="button" class="btn pri" id="btnRetry">다시 하기</button><button type="button" class="btn" id="btnList">임무 목록</button></div></div></div>
+</section>
+
+</main>
+<script>/* 조선 난세록: 이몽학의 꿈 - 전투 규칙 (베타 0.1)
+ * 화면과 분리된 순수 규칙 코드. 무작위를 쓰지 않아 같은 입력이면 같은 결과가 나온다.
+ * 좌표: c = 열(세로줄 0~4), r = 행(0 선봉, 1 중군, 2 후위)
+ */
+(function (root) {
+  'use strict';
+
+  // ---------- 수치 표 (균형 조정은 여기서) ----------
+  var WEAPONS = {
+    sword: { name: '검', glyph: '검', hp: 900, trait: 'sword' },
+    axe: { name: '도끼', glyph: '도', hp: 900, trait: 'axe' },
+    spear: { name: '창', glyph: '창', hp: 1000, trait: 'spear' },
+    bow: { name: '궁', glyph: '궁', hp: 600, trait: 'bow' },
+    gun: { name: '조총', glyph: '총', hp: 600, trait: 'fire' },
+    sj: { name: '승자총통', glyph: '승', hp: 600, trait: 'fire' },
+    tiger: { name: '범', glyph: '범', hp: 1500, trait: 'beast' },
+    club: { name: '방망이', glyph: '깨', hp: 1100, trait: 'goblin' }
+  };
+  var TRAITS = {
+    sword: { name: '검', ult: '검무' },
+    axe: { name: '도끼', ult: '강격' },
+    spear: { name: '창', ult: '장창 돌파' },
+    bow: { name: '궁', ult: '난사' },
+    fire: { name: '화기', ult: '일제 사격' }
+  };
+  var DMG = {
+    sword: 100, joint: 0.6,
+    axeMain: 70, axeSide: 45,
+    spearFront: 70, spearBehind: 50, spearFromSecond: 80,
+    bow: 65,
+    gunMain: 100, gunSplash: 20,
+    sjRank1: 60, sjRank2: 110, sjSide: 25,
+    tiger: 150, clubMain: 90, clubSide: 40,
+    coverRanged: 0.7, coverLeader: 0.5, guard: 0.5, fear: 0.8,
+    trait3: 1.1, leaderTrait: 1.2,
+    comboStunSpear: 1.3, comboFearSword: 0.5
+  };
+  var DECK = {
+    perAttack: 2.5, maxUses: 2, minAlive: 3, need: 5,
+    sword: 180, axeMain: 120, axeSide: 30, spear: [80, 60, 40], bow: 45, fire: 65
+  };
+  var GAUGE = { perTurn: 7, perKill: 8, leaderHit: 3, comeback: 2 };
+  var RULES = { maxTurn: 30, cmdPoints: 3, reviveHp: 0.5 };
+
+  var LEADERS = {
+    hong: { name: '홍길동', w: 'sword', hp: 2400, ult: { name: '분신 난무', type: 'fronts', dmg: 200 },
+      desc: '적 열마다 맨 앞 1명씩, 최대 5명에게 큰 피해' },
+    lim: { name: '임꺽정', w: 'axe', hp: 2700, ult: { name: '태산 내려찍기', type: 'column', dmg: 230, stun: 1 },
+      desc: '자기 앞 열의 적 전부에게 큰 피해, 살아남으면 기절' },
+    lee: { name: '이몽학', w: 'spear', hp: 2500, ult: { name: '민심의 함성', type: 'fronts', dmg: 110, fear: 2, drain: 30 },
+      desc: '적 맨 앞줄에 피해와 공포, 적 두목의 기세를 깎음' },
+    // 적 두목
+    wako: { name: '왜구 두목', w: 'sword', hp: 2200, ult: { name: '일섬', type: 'fronts', dmg: 150 } },
+    podo: { name: '포도대장', w: 'spear', hp: 2300, ult: { name: '포박령', type: 'fronts', dmg: 70, stun: 1 } },
+    tigerKing: { name: '대호', w: 'tiger', hp: 3600, ult: { name: '포효', type: 'rears', dmg: 110, fear: 2 } },
+    goblin: { name: '도깨비 두령', w: 'club', hp: 3200, ult: { name: '도깨비불', type: 'all', dmg: 60, fear: 2 } },
+    rival: { name: '산채 두령', w: 'axe', hp: 2600, ult: { name: '태산 내려찍기', type: 'column', dmg: 210, stun: 1 } }
+  };
+  var CHAR = { s: 'sword', a: 'axe', p: 'spear', b: 'bow', g: 'gun', j: 'sj', t: 'tiger', c: 'club' };
+
+  // ---------- 상태 만들기 ----------
+  var uid = 0;
+  function makeSide(side, layout, leaderKey, hpScale, atkScale) {
+    var S = { side: side, units: [], leaderId: null, gauge: 0, deck: {}, fallen: [], announce: false,
+      privUsed: false, focus: null, cmd: RULES.cmdPoints, leaderKey: leaderKey };
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 5; c++) {
+        var ch = layout[r].charAt(c);
+        if (ch === '.' || ch === ' ') continue;
+        var u;
+        if (ch === 'L') {
+          var L = LEADERS[leaderKey];
+          u = mk(side, L.w, Math.round(L.hp * hpScale), atkScale, r, c);
+          u.leader = true; u.name = L.name; S.leaderId = u.id;
+        } else {
+          var w = CHAR[ch];
+          u = mk(side, w, Math.round(WEAPONS[w].hp * hpScale), atkScale, r, c);
+        }
+        S.units.push(u);
+      }
+    }
+    var cnt = traitCounts(S, true);
+    for (var k in TRAITS) if (cnt[k] >= DECK.need) S.deck[k] = { gauge: 0, uses: 0 };
+    return S;
+  }
+  function mk(side, w, hp, atk, r, c) {
+    return { id: 'u' + (++uid), side: side, w: w, name: WEAPONS[w].name, hp: hp, maxHp: hp, atk: atk,
+      r: r, c: c, leader: false, reload: 0, stun: 0, fear: 0, guard: false, skip: false, clubN: 0 };
+  }
+  function newBattle(cfg) {
+    uid = 0;
+    var st = { turn: 1, maxTurn: RULES.maxTurn, rain: cfg.rain || [], over: null, name: cfg.name || '',
+      sides: {
+        A: makeSide('A', cfg.ally, cfg.allyLeader, 1, 1),
+        E: makeSide('E', cfg.enemy, cfg.enemyLeader, cfg.hpScale || 1, cfg.atkScale || 1)
+      } };
+    return st;
+  }
+
+  // ---------- 조회 ----------
+  function opp(s) { return s === 'A' ? 'E' : 'A'; }
+  function alive(st, s) { return st.sides[s].units.filter(function (u) { return u.hp > 0; }); }
+  function colUnits(st, s, c) {
+    return alive(st, s).filter(function (u) { return u.c === c; }).sort(function (a, b) { return a.r - b.r; });
+  }
+  function front(st, s, c) { return colUnits(st, s, c)[0] || null; }
+  function unitAt(st, s, r, c) {
+    var us = st.sides[s].units;
+    for (var i = 0; i < us.length; i++) if (us[i].hp > 0 && us[i].r === r && us[i].c === c) return us[i];
+    return null;
+  }
+  function byId(st, id) {
+    var all = st.sides.A.units.concat(st.sides.E.units);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function leaderOf(st, s) { return st.sides[s].leaderId ? byId(st, st.sides[s].leaderId) : null; }
+  function colOrder(c) {
+    var o = [c];
+    for (var d = 1; d < 5; d++) { if (c - d >= 0) o.push(c - d); if (c + d <= 4) o.push(c + d); }
+    return o;
+  }
+  function pickCol(st, es, c) {
+    var o = colOrder(c);
+    for (var i = 0; i < o.length; i++) if (front(st, es, o[i])) return { c: o[i], joint: o[i] !== c };
+    return null;
+  }
+  function traitCounts(S, countAll) {
+    var cnt = { sword: 0, axe: 0, spear: 0, bow: 0, fire: 0 };
+    S.units.forEach(function (u) {
+      if (!countAll && u.hp <= 0) return;
+      var t = WEAPONS[u.w].trait; if (cnt[t] !== undefined) cnt[t]++;
+    });
+    return cnt;
+  }
+  function mult(st, u) {
+    var S = st.sides[u.side];
+    var t = WEAPONS[u.w].trait;
+    var m = u.atk;
+    if (u.fear > 0) m *= DMG.fear;
+    if (S.traitFull === undefined) S.traitFull = traitCounts(S, true);
+    if (S.traitFull[t] >= 3) m *= DMG.trait3;
+    return m;
+  }
+  function aheadCount(st, u) { return colUnits(st, u.side, u.c).indexOf(u); }
+
+  // ---------- 피해 ----------
+  function hit(st, att, tgt, raw, ev, o) {
+    if (!tgt || tgt.hp <= 0) return false;
+    o = o || {};
+    var d = raw;
+    if (o.ranged && aheadCount(st, tgt) >= 1) d *= tgt.leader ? DMG.coverLeader : DMG.coverRanged;
+    if (o.spear && tgt.stun > 0) d *= DMG.comboStunSpear;
+    if (o.halfLeader && tgt.leader) d *= 0.5;
+    if (tgt.guard) d *= DMG.guard;
+    d = Math.max(1, Math.round(d));
+    tgt.hp = Math.max(0, tgt.hp - d);
+    ev.push({ t: 'hit', id: tgt.id, dmg: d, hp: tgt.hp });
+    var TS = st.sides[tgt.side], AS = st.sides[opp(tgt.side)];
+    if (tgt.leader) TS.gauge = Math.min(100, TS.gauge + GAUGE.leaderHit);
+    if (tgt.hp === 0) {
+      TS.fallen.push(tgt.id);
+      AS.gauge = Math.min(100, AS.gauge + GAUGE.perKill);
+      return true;
+    }
+    return false;
+  }
+  function addDeck(st, u) {
+    if (u.fear > 0) return;
+    var d = st.sides[u.side].deck[WEAPONS[u.w].trait];
+    if (d) d.gauge = Math.min(100, d.gauge + DECK.perAttack);
+  }
+  function sideNeighbors(st, es, t) {
+    return [unitAt(st, es, t.r, t.c - 1), unitAt(st, es, t.r, t.c + 1)].filter(Boolean);
+  }
+
+  // ---------- 단원 한 명의 행동 ----------
+  function act(st, u, ev, rain) {
+    if (u.hp <= 0 || st.over) return;
+    if (u.stun > 0) { u.stun = 0; ev.push({ t: 'note', id: u.id, text: '기절' }); return; }
+    if (u.guard || u.skip) return;
+    var es = opp(u.side), S = st.sides[u.side], m = mult(st, u);
+    var ahead = aheadCount(st, u);
+    var focus = S.focus ? byId(st, S.focus) : null;
+    if (focus && focus.hp <= 0) focus = null;
+    var pc = pickCol(st, es, u.c);
+    if (!pc) return;
+    var t, j = pc.joint ? DMG.joint : 1, list;
+
+    if (u.w === 'sword') {
+      if (ahead > 0) return;
+      t = front(st, es, pc.c);
+      ev.push({ t: 'act', id: u.id });
+      var fear = t.fear > 0;
+      hit(st, u, t, DMG.sword * m * j, ev);
+      if (fear && t.hp > 0) hit(st, u, t, DMG.sword * m * j * DMG.comboFearSword, ev);
+    } else if (u.w === 'axe' || u.w === 'club') {
+      if (ahead > 0) return;
+      t = front(st, es, pc.c);
+      var nb = sideNeighbors(st, es, t);
+      ev.push({ t: 'act', id: u.id });
+      var main = u.w === 'axe' ? DMG.axeMain : DMG.clubMain, sd = u.w === 'axe' ? DMG.axeSide : DMG.clubSide;
+      hit(st, u, t, main * m * j, ev);
+      nb.forEach(function (n) { hit(st, u, n, sd * m * j, ev); });
+      if (u.w === 'club') { u.clubN++; if (u.clubN % 3 === 0 && t.hp > 0) { t.stun = 1; ev.push({ t: 'status', id: t.id }); } }
+    } else if (u.w === 'spear') {
+      if (ahead > 1) return;
+      list = colUnits(st, es, pc.c);
+      ev.push({ t: 'act', id: u.id });
+      if (ahead === 0) {
+        var second = pc.joint ? null : list[1];
+        hit(st, u, list[0], DMG.spearFront * m * j, ev, { spear: true });
+        if (second) hit(st, u, second, DMG.spearBehind * m, ev, { spear: true });
+      } else {
+        hit(st, u, list[0], DMG.spearFromSecond * m * j, ev, { spear: true });
+      }
+    } else if (u.w === 'bow') {
+      t = focus || front(st, es, pc.c);
+      ev.push({ t: 'act', id: u.id });
+      hit(st, u, t, DMG.bow * m, ev, { ranged: true });
+    } else if (u.w === 'gun') {
+      if (u.reload > 0) { u.reload--; ev.push({ t: 'note', id: u.id, text: '장전' }); return; }
+      if (rain) { ev.push({ t: 'note', id: u.id, text: '불발' }); return; }
+      t = focus || front(st, es, pc.c);
+      var cross = [unitAt(st, es, t.r - 1, t.c), unitAt(st, es, t.r + 1, t.c),
+        unitAt(st, es, t.r, t.c - 1), unitAt(st, es, t.r, t.c + 1)].filter(Boolean);
+      ev.push({ t: 'act', id: u.id });
+      hit(st, u, t, DMG.gunMain * m, ev, { ranged: true });
+      cross.forEach(function (n) { hit(st, u, n, DMG.gunSplash * m, ev); });
+      u.reload = 1;
+    } else if (u.w === 'sj') {
+      if (u.reload > 0) { u.reload--; ev.push({ t: 'note', id: u.id, text: '장전' }); return; }
+      if (rain) { ev.push({ t: 'note', id: u.id, text: '불발' }); return; }
+      list = colUnits(st, es, pc.c);
+      t = list[1] || list[0];
+      if (focus) { var fi = colUnits(st, es, focus.c).indexOf(focus); if (fi === 0 || fi === 1) t = focus; }
+      var rank = colUnits(st, es, t.c).indexOf(t);
+      var nb2 = sideNeighbors(st, es, t);
+      ev.push({ t: 'act', id: u.id });
+      hit(st, u, t, (rank === 1 ? DMG.sjRank2 : DMG.sjRank1) * m, ev, { ranged: true });
+      nb2.forEach(function (n) { hit(st, u, n, DMG.sjSide * m, ev); });
+      u.reload = 1;
+    } else if (u.w === 'tiger') {
+      list = colUnits(st, es, pc.c);
+      t = list[list.length - 1];
+      ev.push({ t: 'act', id: u.id });
+      hit(st, u, t, DMG.tiger * m, ev);
+    }
+    addDeck(st, u);
+    checkOver(st);
+  }
+
+  // ---------- 덱 필살기 (자동 발동) ----------
+  function deckReady(st, s, k, rain) {
+    var S = st.sides[s], d = S.deck[k];
+    if (!d || d.gauge < 100 || d.uses >= DECK.maxUses) return false;
+    if (traitCounts(S, false)[k] < DECK.minAlive) return false;
+    if (k === 'fire' && rain) return false;
+    return true;
+  }
+  function fireDeck(st, s, k, ev) {
+    var S = st.sides[s], es = opp(s), L = leaderOf(st, s);
+    var mm = DMG.trait3 * (L && L.hp > 0 && WEAPONS[L.w].trait === k ? DMG.leaderTrait : 1);
+    var mine = alive(st, s).filter(function (u) { return WEAPONS[u.w].trait === k; });
+    var atk = mine.length ? mine[0].atk : 1;
+    mm *= atk;
+    ev.push({ t: 'banner', side: s, text: TRAITS[k].ult, sub: '덱 필살기' });
+    var c, f;
+    if (k === 'sword') {
+      for (c = 0; c < 5; c++) {
+        f = front(st, es, c); if (!f) continue;
+        if (hit(st, null, f, DECK.sword * mm, ev)) { f = front(st, es, c); if (f) hit(st, null, f, DECK.sword * mm, ev); }
+      }
+    } else if (k === 'axe') {
+      mine.forEach(function (u) {
+        var pc = pickCol(st, es, u.c); if (!pc) return;
+        var t = front(st, es, pc.c), nb = sideNeighbors(st, es, t);
+        hit(st, u, t, DECK.axeMain * mm, ev);
+        nb.forEach(function (n) { hit(st, u, n, DECK.axeSide * mm, ev); });
+        if (t.hp > 0) { t.stun = 1; ev.push({ t: 'status', id: t.id }); }
+      });
+    } else if (k === 'spear') {
+      mine.forEach(function (u) {
+        var pc = pickCol(st, es, u.c); if (!pc) return;
+        colUnits(st, es, pc.c).forEach(function (t, i) {
+          hit(st, u, t, DECK.spear[Math.min(i, 2)] * mm, ev, { halfLeader: true, spear: true });
+        });
+      });
+    } else if (k === 'bow') {
+      alive(st, es).forEach(function (t) { hit(st, null, t, DECK.bow * mm, ev); });
+    } else if (k === 'fire') {
+      alive(st, es).forEach(function (t) {
+        hit(st, null, t, DECK.fire * mm, ev);
+        if (t.hp > 0) { t.fear = Math.max(t.fear, 1); ev.push({ t: 'status', id: t.id }); }
+      });
+      mine.forEach(function (u) { u.reload = 2; });
+    }
+    S.deck[k].gauge = 0; S.deck[k].uses++;
+    checkOver(st);
+  }
+
+  // ---------- 단장 필살기 ----------
+  function leaderUlt(st, s, ev) {
+    var S = st.sides[s], es = opp(s), L = leaderOf(st, s);
+    if (!L || L.hp <= 0) return false;
+    var ult = LEADERS[S.leaderKey].ult, m = L.atk, c, f, pc;
+    ev.push({ t: 'banner', side: s, text: ult.name, sub: L.name });
+    function eff(t) {
+      hit(st, L, t, ult.dmg * m, ev);
+      if (t.hp > 0) {
+        if (ult.stun) t.stun = 1;
+        if (ult.fear) t.fear = Math.max(t.fear, ult.fear);
+        if (ult.stun || ult.fear) ev.push({ t: 'status', id: t.id });
+      }
+    }
+    if (ult.type === 'fronts') {
+      for (c = 0; c < 5; c++) { f = front(st, es, c); if (f) eff(f); }
+    } else if (ult.type === 'column') {
+      pc = pickCol(st, es, L.c); if (pc) colUnits(st, es, pc.c).forEach(eff);
+    } else if (ult.type === 'all') {
+      alive(st, es).forEach(eff);
+    } else if (ult.type === 'rears') {
+      for (c = 0; c < 5; c++) { var l = colUnits(st, es, c); if (l.length) eff(l[l.length - 1]); }
+    }
+    if (ult.drain) { var ES = st.sides[es]; if (ES.gauge < 100 && !ES.announce) ES.gauge = Math.max(0, ES.gauge - ult.drain); }
+    S.gauge = 0;
+    checkOver(st);
+    return true;
+  }
+
+  // ---------- 지시 (통솔) ----------
+  function cmdFocus(st, id) {
+    var S = st.sides.A, t = byId(st, id);
+    if (S.cmd < 1 || !t || t.side !== 'E' || t.hp <= 0) return false;
+    if (S.focus === id) return false;
+    S.focus = id; S.cmd--; return true;
+  }
+  function cmdGuard(st, id) {
+    var S = st.sides.A, u = byId(st, id);
+    if (S.cmd < 1 || !u || u.side !== 'A' || u.hp <= 0 || u.guard || u.skip) return false;
+    u.guard = true; S.cmd--; return true;
+  }
+  function cmdSwap(st, r1, c1, r2, c2) {
+    var S = st.sides.A;
+    if (S.cmd < 1 || (r1 === r2 && c1 === c2)) return false;
+    var a = unitAt(st, 'A', r1, c1), b = unitAt(st, 'A', r2, c2);
+    if (!a && !b) return false;
+    if ((a && (a.guard || a.skip)) || (b && (b.guard || b.skip))) return false;
+    if (a) { a.r = r2; a.c = c2; a.skip = true; }
+    if (b) { b.r = r1; b.c = c1; b.skip = true; }
+    S.cmd--; return true;
+  }
+  function canRevive(st) {
+    var S = st.sides.A;
+    if (S.privUsed) return null;
+    for (var i = S.fallen.length - 1; i >= 0; i--) {
+      var u = byId(st, S.fallen[i]);
+      if (u && !u.leader && u.hp <= 0 && !unitAt(st, 'A', u.r, u.c)) return u;
+    }
+    return null;
+  }
+
+  // ---------- 한 턴 진행 ----------
+  function phase(st, s, ev, rain, o) {
+    var S = st.sides[s];
+    if (s === 'A') {
+      if (o.priv) {
+        var rv = canRevive(st);
+        if (rv) {
+          rv.hp = Math.round(rv.maxHp * RULES.reviveHp); rv.stun = 0; rv.fear = 0; rv.reload = 0;
+          S.privUsed = true;
+          ev.push({ t: 'banner', side: 'A', text: '사면령', sub: '특권' });
+          ev.push({ t: 'hit', id: rv.id, dmg: 0, hp: rv.hp, heal: true });
+        }
+      }
+      if (o.ult && S.gauge >= 100) leaderUlt(st, 'A', ev);
+    } else if (S.announce) {
+      S.announce = false;
+      leaderUlt(st, 'E', ev);
+    }
+    if (st.over) return;
+    for (var k in S.deck) { if (!st.over && deckReady(st, s, k, rain)) fireDeck(st, s, k, ev); }
+    var order = alive(st, s).sort(function (a, b) { return a.r - b.r || a.c - b.c; });
+    for (var i = 0; i < order.length && !st.over; i++) act(st, order[i], ev, rain);
+  }
+  function resolveTurn(st, o) {
+    o = o || {};
+    var ev = [], rain = st.rain.indexOf(st.turn) >= 0;
+    if (st.over) return ev;
+    phase(st, 'A', ev, rain, o);
+    if (!st.over) phase(st, 'E', ev, rain, o);
+    // 턴 마무리
+    ['A', 'E'].forEach(function (s) {
+      var S = st.sides[s];
+      S.units.forEach(function (u) { if (u.fear > 0) u.fear--; u.guard = false; u.skip = false; });
+      var diff = alive(st, opp(s)).length - alive(st, s).length;
+      var g = GAUGE.perTurn + (diff > 0 ? GAUGE.comeback * Math.floor(diff / 3) : 0);
+      S.gauge = Math.min(100, S.gauge + g);
+      S.focus = null; S.cmd = RULES.cmdPoints;
+    });
+    var E = st.sides.E, EL = leaderOf(st, 'E');
+    if (!st.over && E.gauge >= 100 && EL && EL.hp > 0 && !E.announce) {
+      E.announce = true;
+      ev.push({ t: 'warn', text: EL.name + '의 ' + LEADERS[E.leaderKey].ult.name + ' 예고' });
+    }
+    st.turn++;
+    if (!st.over && st.turn > st.maxTurn) {
+      var a = hpRatio(st, 'A'), e = hpRatio(st, 'E');
+      st.over = { win: a > e, reason: '턴 제한: 남은 체력 ' + Math.round(a * 100) + '% 대 ' + Math.round(e * 100) + '%' };
+    }
+    ev.push({ t: 'end' });
+    return ev;
+  }
+  function hpRatio(st, s) {
+    var cur = 0, max = 0;
+    st.sides[s].units.forEach(function (u) { cur += u.hp; max += u.maxHp; });
+    return max ? cur / max : 0;
+  }
+  function checkOver(st) {
+    if (st.over) return;
+    var AL = leaderOf(st, 'A'), EL = leaderOf(st, 'E');
+    if ((AL && AL.hp <= 0) || alive(st, 'A').length === 0) {
+      st.over = { win: false, reason: AL && AL.hp <= 0 ? '단장이 쓰러졌습니다' : '아군 전멸' };
+    } else if ((EL && EL.hp <= 0) || alive(st, 'E').length === 0) {
+      st.over = { win: true, reason: EL && EL.hp <= 0 ? EL.name + ' 격파' : '적 전멸' };
+    }
+  }
+
+  // ---------- 자동 지휘 (자동 전투와 시험용) ----------
+  function autoOrders(st) {
+    var S = st.sides.A, L = leaderOf(st, 'A');
+    if (st.sides.E.announce && L && L.hp > 0) cmdGuard(st, L.id);
+    var es = alive(st, 'E');
+    if (es.length) {
+      var t = es.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
+      cmdFocus(st, t.id);
+    }
+    return { ult: S.gauge >= 100, priv: !!canRevive(st) && st.turn >= 8 };
+  }
+
+  // ---------- 임무 ----------
+  // 적 배치: 위에서부터 선봉, 중군, 후위. L=두목 s검 a도끼 p창 b궁 g조총 j승자총통 t범 c방망이 .빈칸
+  var MISSIONS = [
+    { id: 1, name: '동래 바닷가 왜구 소탕', where: '동래', desc: '바닷가에 내린 해적 떼. 검잡이가 많다.',
+      enemy: ['sssss', 'sp.ps', '..L..'], leader: 'wako', hp: 0.9, atk: 0.8, rain: [] },
+    { id: 2, name: '홍산 장터 포졸 소동', where: '홍산', desc: '창 든 포졸들이 길을 막았다.',
+      enemy: ['ppspp', 'sbbbs', '..L..'], leader: 'podo', hp: 1.0, atk: 0.85, rain: [] },
+    { id: 3, name: '만수산 고갯길 호랑이', where: '홍산 만수산', desc: '범은 격자를 뛰어넘어 후위를 덮친다.',
+      enemy: ['t.t.t', '.....', '..L..'], leader: 'tigerKing', hp: 1.4, atk: 0.9, rain: [] },
+    { id: 4, name: '임천 포구 왜구 조총대', where: '임천', desc: '조총대가 뒤에서 쏜다. 12턴과 13턴에 비.',
+      enemy: ['sspss', 'pgggp', 'g.L.g'], leader: 'wako', hp: 1.15, atk: 0.9, rain: [12, 13] },
+    { id: 5, name: '칠갑산 도깨비 소굴', where: '청양 칠갑산', desc: '도깨비 방망이는 세 번째 타격마다 기절시킨다.',
+      enemy: ['c.c.c', '.c.c.', '..L..'], leader: 'goblin', hp: 1.4, atk: 0.9, rain: [] },
+    { id: 6, name: '정산 관아 곡식 창고', where: '정산', desc: '창벽 뒤에 궁수가 줄지어 섰다.',
+      enemy: ['ppppp', 'bbsbb', 'j.L.j'], leader: 'podo', hp: 1.25, atk: 0.95, rain: [] },
+    { id: 7, name: '오서산 대호 사냥', where: '홍주 오서산', desc: '대호와 범 무리. 포효는 후위를 노린다.',
+      enemy: ['tt.tt', '..t..', '..L..'], leader: 'tigerKing', hp: 1.25, atk: 0.85, rain: [] },
+    { id: 8, name: '남포 앞바다 왜구 본대', where: '남포', desc: '승자총통과 조총이 섞인 본대. 8~10턴에 비.',
+      enemy: ['saspa', 'pjgjp', 'gbLbg'], leader: 'wako', hp: 1.25, atk: 0.92, rain: [8, 9, 10] },
+    { id: 9, name: '대흥 봉수산 산채 두령', where: '대흥 봉수산', desc: '경쟁 도적단. 도끼잡이가 앞줄을 쓸어 온다.',
+      enemy: ['aasaa', 'spbps', 'b.L.b'], leader: 'rival', hp: 1.3, atk: 0.95, rain: [] },
+    { id: 10, name: '홍주성 앞 결전', where: '홍주', desc: '관군 정예. 모든 병종이 섞여 있다.',
+      enemy: ['pspsp', 'aagaa', 'bjLjb'], leader: 'podo', hp: 1.4, atk: 1.0, rain: [15, 16] }
+  ];
+  var PRESETS = {
+    hong: { name: '검 중심 균형', grid: ['sssss', 'pbLbp', 'bggbg'] },
+    lim: { name: '도끼 앞줄', grid: ['aaLaa', 'apspa', 'bbgbb'] },
+    lee: { name: '창벽과 화기', grid: ['ppppp', 'spLps', 'ggjgg'] }
+  };
+  function missionCfg(m, allyGrid, allyLeader) {
+    return { name: m.name, ally: allyGrid, allyLeader: allyLeader, enemy: m.enemy, enemyLeader: m.leader,
+      hpScale: m.hp, atkScale: m.atk, rain: m.rain };
+  }
+
+  var API = { WEAPONS: WEAPONS, TRAITS: TRAITS, DMG: DMG, DECK: DECK, GAUGE: GAUGE, RULES: RULES, LEADERS: LEADERS,
+    MISSIONS: MISSIONS, PRESETS: PRESETS, CHAR: CHAR,
+    newBattle: newBattle, missionCfg: missionCfg, resolveTurn: resolveTurn, autoOrders: autoOrders,
+    cmdFocus: cmdFocus, cmdGuard: cmdGuard, cmdSwap: cmdSwap, canRevive: canRevive,
+    alive: alive, unitAt: unitAt, byId: byId, leaderOf: leaderOf, traitCounts: traitCounts,
+    colUnits: colUnits, hpRatio: hpRatio };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>/* 조선 난세록 베타 화면. 규칙은 engine.js에 있고, 여기서는 보여 주고 입력만 받는다. */
+(function () {
+  'use strict';
+  var E = window.Engine, $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 시 무시 */ } }
+  };
+  var app = { leader: store.get('jn_leader', 'hong'), cleared: store.get('jn_cleared', {}), st: null, mission: null,
+    mode: null, swapFrom: null, queued: { ult: false, priv: false }, busy: false, auto: false, speed: 1,
+    disp: {}, formSel: null, decks: store.get('jn_decks', {}) };
+  var ROWS = ['선봉', '중군', '후위'];
+  var PAL = [['s', '검'], ['a', '도끼'], ['p', '창'], ['b', '궁'], ['g', '조총'], ['j', '승자총통'], ['L', '단장'], ['.', '비우기']];
+
+  function deck(lk) {
+    var d = app.decks[lk];
+    if (!d || d.join('').indexOf('L') < 0) d = E.PRESETS[lk].grid.slice();
+    return d;
+  }
+  function show(id) {
+    ['home', 'form', 'battle'].forEach(function (s) { $(s).hidden = s !== id; });
+    window.scrollTo(0, 0);
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  // ---------- 첫 화면 ----------
+  function renderHome() {
+    var box = $('leaders'); box.innerHTML = '';
+    ['hong', 'lim', 'lee'].forEach(function (k) {
+      var L = E.LEADERS[k], b = el('button', 'lead' + (app.leader === k ? ' on' : ''));
+      b.type = 'button';
+      b.appendChild(el('strong', null, L.name));
+      b.appendChild(el('span', 'tag', '주특기 ' + E.WEAPONS[L.w].name));
+      b.appendChild(el('span', 'small', L.ult.name + ': ' + L.desc));
+      b.onclick = function () { app.leader = k; store.set('jn_leader', k); renderHome(); };
+      box.appendChild(b);
+    });
+    var ml = $('missions'); ml.innerHTML = '';
+    E.MISSIONS.forEach(function (m) {
+      var b = el('button', 'mission'); b.type = 'button';
+      var top = el('span', 'mtop');
+      top.appendChild(el('strong', null, m.id + '. ' + m.name));
+      if (app.cleared[m.id]) top.appendChild(el('span', 'done', '완수'));
+      b.appendChild(top);
+      b.appendChild(el('span', 'small', m.desc + ' · 적 두목 ' + E.LEADERS[m.leader].name));
+      b.onclick = function () { startBattle(m); };
+      ml.appendChild(b);
+    });
+    $('deckName').textContent = E.LEADERS[app.leader].name + '의 편성: ' + traitText(deck(app.leader));
+  }
+  function countGrid(g) {
+    var c = { sword: 0, axe: 0, spear: 0, bow: 0, fire: 0 }, lw = E.WEAPONS[E.LEADERS[app.leader].w].trait;
+    g.join('').split('').forEach(function (ch) {
+      if (ch === 'L') c[lw]++; else if (E.CHAR[ch]) c[E.WEAPONS[E.CHAR[ch]].trait]++;
+    });
+    return c;
+  }
+  function traitText(g) {
+    var c = countGrid(g), out = [];
+    Object.keys(E.TRAITS).forEach(function (k) {
+      if (c[k]) out.push(E.TRAITS[k].name + ' ' + c[k] + (c[k] >= 5 ? '(' + E.TRAITS[k].ult + ')' : ''));
+    });
+    return out.join(', ');
+  }
+
+  // ---------- 편성 화면 ----------
+  function renderForm() {
+    var g = deck(app.leader), grid = $('formGrid'); grid.innerHTML = '';
+    for (var r = 0; r < 3; r++) {
+      grid.appendChild(el('div', 'rowlab', ROWS[r]));
+      for (var c = 0; c < 5; c++) {
+        (function (r, c) {
+          var ch = g[r].charAt(c), b = el('button', 'cell ally'); b.type = 'button';
+          if (ch === 'L') { b.classList.add('leader', 'w-' + E.LEADERS[app.leader].w); b.appendChild(el('span', 'glyph', '장')); b.appendChild(el('span', 'nm', E.LEADERS[app.leader].name)); }
+          else if (ch !== '.') { var w = E.CHAR[ch]; b.classList.add('w-' + w); b.appendChild(el('span', 'glyph', E.WEAPONS[w].glyph)); b.appendChild(el('span', 'nm', E.WEAPONS[w].name)); }
+          else b.classList.add('empty');
+          if (app.formSel && app.formSel[0] === r && app.formSel[1] === c) b.classList.add('sel');
+          b.setAttribute('aria-label', ROWS[r] + ' ' + (c + 1) + '번 칸');
+          b.onclick = function () { app.formSel = [r, c]; renderForm(); };
+          grid.appendChild(b);
+        })(r, c);
+      }
+    }
+    var pal = $('palette'); pal.innerHTML = '';
+    PAL.forEach(function (p) {
+      var b = el('button', 'pbtn', p[1]); b.type = 'button'; b.disabled = !app.formSel;
+      b.onclick = function () { setCell(p[0]); };
+      pal.appendChild(b);
+    });
+    var c2 = countGrid(g), tr = $('formTraits'); tr.innerHTML = '';
+    Object.keys(E.TRAITS).forEach(function (k) {
+      var chip = el('span', 'chip' + (c2[k] >= 5 ? ' gold' : c2[k] >= 3 ? ' jade' : ''),
+        E.TRAITS[k].name + ' ' + c2[k] + (c2[k] >= 5 ? ' · ' + E.TRAITS[k].ult : c2[k] >= 3 ? ' · 강화' : ''));
+      tr.appendChild(chip);
+    });
+    $('formTitle').textContent = E.LEADERS[app.leader].name + ' 편성';
+    $('formHint').textContent = app.formSel ? '아래에서 넣을 병종을 고르세요.' : '바꿀 칸을 누르세요. 같은 무기 3명은 강화, 5명은 덱 필살기가 열립니다.';
+  }
+  function setCell(ch) {
+    var g = deck(app.leader).map(function (s) { return s.split(''); }), r = app.formSel[0], c = app.formSel[1];
+    if (g[r][c] === 'L' && ch !== 'L') { $('formHint').textContent = '단장은 비울 수 없습니다. 다른 칸에 단장을 놓으면 옮겨집니다.'; return; }
+    if (ch === 'L') {
+      for (var i = 0; i < 3; i++) for (var j = 0; j < 5; j++) if (g[i][j] === 'L') g[i][j] = g[r][c] === 'L' ? 'L' : g[r][c];
+      g[r][c] = 'L';
+    } else g[r][c] = ch;
+    app.decks[app.leader] = g.map(function (a) { return a.join(''); });
+    store.set('jn_decks', app.decks);
+    renderForm();
+  }
+
+  // ---------- 전투 화면 ----------
+  function startBattle(m) {
+    app.mission = m;
+    app.st = E.newBattle(E.missionCfg(m, deck(app.leader), app.leader));
+    app.mode = null; app.swapFrom = null; app.queued = { ult: false, priv: false }; app.busy = false; app.auto = false;
+    $('result').hidden = true; $('log').textContent = m.desc;
+    syncDisp(); show('battle'); renderBattle();
+  }
+  function syncDisp() {
+    app.disp = {};
+    ['A', 'E'].forEach(function (s) { app.st.sides[s].units.forEach(function (u) { app.disp[u.id] = u.hp; }); });
+  }
+  function cellFor(u, s) {
+    var b = el('button', 'cell ' + (s === 'A' ? 'ally' : 'enemy') + ' w-' + u.w); b.type = 'button'; b.dataset.id = u.id;
+    if (u.leader) b.classList.add('leader');
+    b.appendChild(el('span', 'glyph', u.leader ? '장' : E.WEAPONS[u.w].glyph));
+    b.appendChild(el('span', 'nm', u.leader ? u.name : E.WEAPONS[u.w].name));
+    var bar = el('span', 'hpbar'), fill = el('span', 'hpfill'); fill.style.width = Math.round(100 * app.disp[u.id] / u.maxHp) + '%';
+    bar.appendChild(fill); b.appendChild(bar);
+    var tags = [];
+    if (u.reload > 0) tags.push('장전'); if (u.stun > 0) tags.push('기절'); if (u.fear > 0) tags.push('공포');
+    if (u.guard) tags.push('방어'); if (u.skip) tags.push('교대');
+    if (tags.length) b.appendChild(el('span', 'tags', tags.join(' ')));
+    if (app.st.sides.A.focus === u.id) b.classList.add('focus');
+    b.setAttribute('aria-label', (s === 'A' ? '아군 ' : '적 ') + u.name + ' 체력 ' + app.disp[u.id]);
+    return b;
+  }
+  function drawGrid(id, s, order) {
+    var g = $(id); g.innerHTML = '';
+    order.forEach(function (r) {
+      g.appendChild(el('div', 'rowlab', ROWS[r]));
+      for (var c = 0; c < 5; c++) {
+        (function (r, c) {
+          var us = app.st.sides[s].units, u = null;
+          for (var i = 0; i < us.length; i++) if (us[i].r === r && us[i].c === c && app.disp[us[i].id] > 0) u = us[i];
+          var b;
+          if (u) b = cellFor(u, s); else { b = el('button', 'cell empty ' + (s === 'A' ? 'ally' : 'enemy')); b.type = 'button'; b.setAttribute('aria-label', '빈칸'); }
+          if (s === 'A' && app.swapFrom && app.swapFrom[0] === r && app.swapFrom[1] === c) b.classList.add('sel');
+          b.onclick = function () { tapCell(s, r, c, u); };
+          g.appendChild(b);
+        })(r, c);
+      }
+    });
+  }
+  function renderBattle() {
+    var st = app.st, A = st.sides.A, En = st.sides.E, EL = E.leaderOf(st, 'E');
+    $('bName').textContent = app.mission.name;
+    $('bTurn').textContent = Math.min(st.turn, st.maxTurn) + ' / ' + st.maxTurn + '턴';
+    var rainNow = st.rain.indexOf(st.turn) >= 0, next = st.rain.filter(function (t) { return t > st.turn; })[0];
+    $('bWeather').textContent = rainNow ? '비 · 화기 불발' : next ? '맑음 · ' + next + '턴에 비' : '맑음';
+    $('eName').textContent = EL ? EL.name + ' · ' + E.LEADERS[En.leaderKey].ult.name : '적';
+    $('eGauge').style.width = En.gauge + '%';
+    $('eWarn').hidden = !En.announce;
+    $('eWarn').textContent = En.announce ? '다음 턴에 ' + E.LEADERS[En.leaderKey].ult.name + '! 방어나 교대로 대비하세요.' : '';
+    drawGrid('eGrid', 'E', [2, 1, 0]); drawGrid('aGrid', 'A', [0, 1, 2]);
+    $('aName').textContent = E.LEADERS[app.leader].name;
+    $('aGauge').style.width = A.gauge + '%';
+    var ub = $('btnUlt'); ub.textContent = E.LEADERS[app.leader].ult.name + (app.queued.ult ? ' · 준비됨' : '');
+    ub.disabled = app.busy || A.gauge < 100; ub.classList.toggle('armed', app.queued.ult);
+    var pb = $('btnPriv'); pb.textContent = A.privUsed ? '사면령 · 사용함' : '사면령' + (app.queued.priv ? ' · 준비됨' : '');
+    pb.disabled = app.busy || !E.canRevive(st); pb.classList.toggle('armed', app.queued.priv);
+    var dk = $('deckChips'); dk.innerHTML = '';
+    Object.keys(A.deck).forEach(function (k) {
+      var d = A.deck[k];
+      dk.appendChild(el('span', 'chip gold', E.TRAITS[k].ult + ' ' + Math.floor(d.gauge) + '% · ' + (E.DECK.maxUses - d.uses) + '회 남음'));
+    });
+    if (!Object.keys(A.deck).length) dk.appendChild(el('span', 'chip', '덱 필살기 없음 (같은 무기 5명 필요)'));
+    var dots = $('cmdDots'); dots.innerHTML = '';
+    for (var i = 0; i < E.RULES.cmdPoints; i++) dots.appendChild(el('span', 'dot' + (i < A.cmd ? ' on' : '')));
+    ['focus', 'guard', 'swap'].forEach(function (m) {
+      var b = $('m_' + m); b.classList.toggle('on', app.mode === m); b.disabled = app.busy || A.cmd < 1;
+    });
+    $('cmdHint').textContent = app.mode === 'focus' ? '노릴 적을 누르세요. 궁과 화기가 그 적을 쏩니다.'
+      : app.mode === 'guard' ? '방어할 아군을 누르세요. 이번 턴 피해가 절반, 공격은 쉽니다.'
+      : app.mode === 'swap' ? (app.swapFrom ? '바꿀 상대 칸을 누르세요. 빈칸도 됩니다.' : '옮길 아군 칸을 누르세요. 옮긴 단원은 이번 턴 공격을 쉽니다.')
+      : '지시 없이 진행하면 전원이 자기 앞 열의 적을 공격합니다.';
+    $('btnGo').disabled = app.busy || !!st.over; $('btnAuto').textContent = app.auto ? '자동 멈춤' : '끝까지 자동';
+    $('btnAuto').disabled = !!st.over; $('btnSpeed').textContent = '속도 ×' + app.speed;
+  }
+  function tapCell(s, r, c, u) {
+    if (app.busy || app.st.over) return;
+    var ok = false;
+    if (app.mode === 'focus' && s === 'E' && u) ok = E.cmdFocus(app.st, u.id);
+    else if (app.mode === 'guard' && s === 'A' && u) ok = E.cmdGuard(app.st, u.id);
+    else if (app.mode === 'swap' && s === 'A') {
+      if (!app.swapFrom) { if (u) app.swapFrom = [r, c]; renderBattle(); return; }
+      ok = E.cmdSwap(app.st, app.swapFrom[0], app.swapFrom[1], r, c); app.swapFrom = null;
+    } else if (u) { $('log').textContent = describe(u); return; }
+    if (ok) app.mode = null;
+    renderBattle();
+  }
+  function describe(u) {
+    var t = { sword: '자기 앞 열의 맨 앞 적 1명. 앞에 적이 없으면 옆 열을 60%로 거듦', axe: '맨 앞 적과 그 양옆',
+      spear: '맨 앞 적과 그 뒤 1명. 중군에서는 맨 앞만', bow: '아무 적이나. 지시가 없으면 앞 열',
+      gun: '아무 적과 주변. 쏘고 한 턴 장전, 비 오면 불발', sj: '적의 둘째 줄에 최대 피해, 셋째 줄은 못 맞힘',
+      tiger: '열의 맨 뒤를 덮침', club: '맨 앞과 양옆, 세 번째마다 기절' }[u.w];
+    return u.name + ' (' + app.disp[u.id] + '/' + u.maxHp + '): ' + t;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms / app.speed); }); }
+  function cellEl(id) { return document.querySelector('#battle .cell[data-id="' + id + '"]'); }
+  function floatText(c, txt, cls) {
+    if (!c) return; var f = el('span', 'float ' + (cls || ''), txt); c.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 900);
+  }
+  async function play(ev) {
+    var fast = app.speed >= 4;
+    for (var i = 0; i < ev.length; i++) {
+      var e = ev[i], c;
+      if (e.t === 'act') { c = cellEl(e.id); if (c) { c.classList.add('acting'); await sleep(fast ? 40 : 170); c.classList.remove('acting'); } }
+      else if (e.t === 'hit') {
+        var u = E.byId(app.st, e.id); app.disp[e.id] = e.hp; c = cellEl(e.id);
+        if (e.heal) { renderBattle(); await sleep(300); continue; }
+        if (c) {
+          var f = c.querySelector('.hpfill'); if (f) f.style.width = Math.round(100 * e.hp / u.maxHp) + '%';
+          c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); floatText(c, '-' + e.dmg);
+          if (e.hp <= 0) c.classList.add('dead');
+        }
+        await sleep(fast ? 15 : 60);
+      } else if (e.t === 'note') { floatText(cellEl(e.id), e.text, 'note'); await sleep(fast ? 20 : 120); }
+      else if (e.t === 'banner') {
+        var b = $('banner'); b.className = 'banner ' + (e.side === 'A' ? 'a' : 'e'); b.textContent = '';
+        b.appendChild(el('small', null, e.sub)); b.appendChild(el('strong', null, e.text)); b.hidden = false;
+        $('log').textContent = (e.side === 'A' ? '아군 ' : '적 ') + e.sub + ' ' + e.text;
+        await sleep(fast ? 250 : 800); b.hidden = true;
+      } else if (e.t === 'warn') { $('log').textContent = e.text; }
+    }
+  }
+  async function go(orders) {
+    if (app.busy || app.st.over) return;
+    app.busy = true; app.mode = null; app.swapFrom = null; renderBattle();
+    var ev = E.resolveTurn(app.st, orders);
+    await play(ev);
+    syncDisp(); app.queued = { ult: false, priv: false }; app.busy = false; renderBattle();
+    if (app.st.over) return finish();
+    if (app.auto) setTimeout(function () { if (app.auto) go(E.autoOrders(app.st)); }, 150 / app.speed);
+  }
+  function finish() {
+    app.auto = false; var o = app.st.over;
+    if (o.win) { app.cleared[app.mission.id] = true; store.set('jn_cleared', app.cleared); }
+    $('resTitle').textContent = o.win ? '승리' : '패배';
+    $('resTitle').className = o.win ? 'win' : 'lose';
+    $('resText').textContent = o.reason + ' · ' + (app.st.turn - 1) + '턴 · 아군 남은 체력 ' + Math.round(E.hpRatio(app.st, 'A') * 100) + '%';
+    $('result').hidden = false; renderBattle();
+  }
+
+  // ---------- 버튼 연결 ----------
+  $('btnForm').onclick = function () { app.formSel = null; renderForm(); show('form'); };
+  $('btnFormBack').onclick = function () { renderHome(); show('home'); };
+  $('btnPreset').onclick = function () { app.decks[app.leader] = E.PRESETS[app.leader].grid.slice(); store.set('jn_decks', app.decks); app.formSel = null; renderForm(); };
+  ['focus', 'guard', 'swap'].forEach(function (m) {
+    $('m_' + m).onclick = function () { app.mode = app.mode === m ? null : m; app.swapFrom = null; renderBattle(); };
+  });
+  $('btnUlt').onclick = function () { app.queued.ult = !app.queued.ult; renderBattle(); };
+  $('btnPriv').onclick = function () { app.queued.priv = !app.queued.priv; renderBattle(); };
+  $('btnGo').onclick = function () { go({ ult: app.queued.ult, priv: app.queued.priv }); };
+  $('btnAuto').onclick = function () { app.auto = !app.auto; renderBattle(); if (app.auto && !app.busy) go(E.autoOrders(app.st)); };
+  $('btnSpeed').onclick = function () { app.speed = app.speed === 1 ? 2 : app.speed === 2 ? 4 : 1; renderBattle(); };
+  $('btnQuit').onclick = function () { app.auto = false; renderHome(); show('home'); };
+  $('btnRetry').onclick = function () { startBattle(app.mission); };
+  $('btnList').onclick = function () { renderHome(); show('home'); };
+  renderHome(); show('home');
+})();
+</script>
+</body>
+</html>
