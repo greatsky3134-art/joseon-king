@@ -39,6 +39,19 @@
     perAttack: 2.5, maxUses: 2, minAlive: 3, need: 5,
     sword: 180, axeMain: 120, axeSide: 30, spear: [80, 60, 40], bow: 45, fire: 65
   };
+  // 작전 패: 매 턴 세 장이 주어지고 하나를 고른다
+  var TACTICS = [
+    { id: 'charge', name: '돌격', desc: '검·도끼·창 피해 1.5배, 대신 받는 피해 1.2배', need: 'melee' },
+    { id: 'volley', name: '속사', desc: '궁과 화기 피해 1.7배', need: 'ranged' },
+    { id: 'phalanx', name: '방진', desc: '받는 피해 40% 감소, 기세 +15', need: null },
+    { id: 'lure', name: '유인', desc: '근접 전원이 맨 앞 적 한 명에게 몰림 (집중 표적 우선)', need: 'melee' },
+    { id: 'raid', name: '기습', desc: '검잡이가 자기 열의 맨 뒤 적을 벰', need: 'sword' },
+    { id: 'wall', name: '창벽', desc: '창이 맨 앞에 선 열은 적 근접 피해 70% 감소, 창 피해 1.2배', need: 'spear2' },
+    { id: 'reload', name: '재장전', desc: '화기 전원 장전 완료, 바로 쏨', need: 'fire2' },
+    { id: 'rally', name: '독려', desc: '아군의 공포와 기절 해제, 기세 +25', need: null }
+  ];
+  var TAC = { charge: 1.5, chargeTaken: 1.2, volley: 1.7, phalanx: 0.6, phalanxGauge: 15, wall: 0.3, wallSpear: 1.2, rallyGauge: 25 };
+  var MELEE = { sword: 1, axe: 1, spear: 1, club: 1, tiger: 1 }, RANGED = { bow: 1, gun: 1, sj: 1 };
   var GAUGE = { perTurn: 7, perKill: 8, leaderHit: 3, comeback: 2 };
   var RULES = { maxTurn: 30, cmdPoints: 3, reviveHp: 0.5 };
 
@@ -64,7 +77,7 @@
   var uid = 0;
   function makeSide(side, layout, leaderKey, hpScale, atkScale) {
     var S = { side: side, units: [], leaderId: null, gauge: 0, deck: {}, fallen: [], announce: false,
-      privUsed: false, focus: null, cmd: RULES.cmdPoints, leaderKey: leaderKey };
+      privUsed: false, focus: null, tactic: null, cmd: RULES.cmdPoints, leaderKey: leaderKey };
     for (var r = 0; r < 3; r++) {
       for (var c = 0; c < 5; c++) {
         var ch = layout[r].charAt(c);
@@ -142,6 +155,9 @@
     if (u.fear > 0) m *= DMG.fear;
     if (S.traitFull === undefined) S.traitFull = traitCounts(S, true);
     if (S.traitFull[t] >= 3) m *= DMG.trait3;
+    if (S.tactic === 'charge' && MELEE[u.w]) m *= TAC.charge;
+    if (S.tactic === 'volley' && RANGED[u.w]) m *= TAC.volley;
+    if (S.tactic === 'wall' && u.w === 'spear') m *= TAC.wallSpear;
     return m;
   }
   function aheadCount(st, u) { return colUnits(st, u.side, u.c).indexOf(u); }
@@ -154,6 +170,13 @@
     if (o.ranged && aheadCount(st, tgt) >= 1) d *= tgt.leader ? DMG.coverLeader : DMG.coverRanged;
     if (o.spear && tgt.stun > 0) d *= DMG.comboStunSpear;
     if (o.halfLeader && tgt.leader) d *= 0.5;
+    var tac = st.sides[tgt.side].tactic;
+    if (tac === 'charge') d *= TAC.chargeTaken;
+    if (tac === 'phalanx') d *= TAC.phalanx;
+    if (tac === 'wall' && att && MELEE[att.w] && !o.ultHit) {
+      var cf = front(st, tgt.side, tgt.c);
+      if (cf && cf.w === 'spear') d *= TAC.wall;
+    }
     if (tgt.guard) d *= DMG.guard;
     d = Math.max(1, Math.round(d));
     tgt.hp = Math.max(0, tgt.hp - d);
@@ -176,6 +199,12 @@
     return [unitAt(st, es, t.r, t.c - 1), unitAt(st, es, t.r, t.c + 1)].filter(Boolean);
   }
 
+  function lureTarget(st, s) {
+    var S = st.sides[s], es = opp(s), f = S.focus ? byId(st, S.focus) : null, best = null;
+    if (f && f.hp > 0 && front(st, es, f.c) === f) return f;
+    for (var c = 0; c < 5; c++) { var x = front(st, es, c); if (x && (!best || x.hp < best.hp)) best = x; }
+    return best;
+  }
   // ---------- 단원 한 명의 행동 ----------
   function act(st, u, ev, rain) {
     if (u.hp <= 0 || st.over) return;
@@ -188,12 +217,15 @@
     var pc = pickCol(st, es, u.c);
     if (!pc) return;
     var t, j = pc.joint ? DMG.joint : 1, list;
+    var lure = S.tactic === 'lure' && (u.w === 'sword' || u.w === 'axe' || u.w === 'spear') ? lureTarget(st, u.side) : null;
+    if (lure) { pc = { c: lure.c, joint: false }; j = 1; }
 
     if (u.w === 'sword') {
       if (ahead > 0) return;
       t = front(st, es, pc.c);
       // 검은 표적을 고를 수 있다: 집중 지시한 적이 그 열의 맨 앞이면 어느 열이든 온전한 피해로 벤다
       if (focus && front(st, es, focus.c) === focus) { t = focus; j = 1; pc = { c: focus.c, joint: false }; }
+      if (S.tactic === 'raid') { list = colUnits(st, es, pc.c); t = list[list.length - 1]; }
       ev.push({ t: 'act', id: u.id });
       var fear = t.fear > 0;
       if (u.leader && LEADERS[S.leaderKey].twin) {
@@ -314,7 +346,7 @@
     var ult = LEADERS[S.leaderKey].ult, m = L.atk, c, f, pc;
     ev.push({ t: 'banner', side: s, text: ult.name, sub: L.name });
     function eff(t) {
-      hit(st, L, t, ult.dmg * m, ev);
+      hit(st, L, t, ult.dmg * m, ev, { ultHit: true });
       if (t.hp > 0) {
         if (ult.stun) t.stun = 1;
         if (ult.fear) t.fear = Math.max(t.fear, ult.fear);
@@ -377,6 +409,17 @@
   function phase(st, s, ev, rain, o) {
     var S = st.sides[s];
     if (s === 'A') {
+      S.tactic = o.tactic || null;
+      if (S.tactic) {
+        var T = tacticById(S.tactic);
+        ev.push({ t: 'banner', side: 'A', text: T.name, sub: '작전' });
+        if (S.tactic === 'phalanx') S.gauge = Math.min(100, S.gauge + TAC.phalanxGauge);
+        if (S.tactic === 'rally') {
+          S.gauge = Math.min(100, S.gauge + TAC.rallyGauge);
+          alive(st, 'A').forEach(function (u) { u.fear = 0; u.stun = 0; });
+        }
+        if (S.tactic === 'reload') alive(st, 'A').forEach(function (u) { if (u.w === 'gun' || u.w === 'sj') u.reload = 0; });
+      }
       if (o.priv) {
         var rv = canRevive(st);
         if (rv) {
@@ -409,7 +452,7 @@
       var diff = alive(st, opp(s)).length - alive(st, s).length;
       var g = GAUGE.perTurn + (diff > 0 ? GAUGE.comeback * Math.floor(diff / 3) : 0);
       S.gauge = Math.min(100, S.gauge + g);
-      S.focus = null; S.cmd = RULES.cmdPoints;
+      S.focus = null; S.cmd = RULES.cmdPoints; S.tactic = null;
     });
     var E = st.sides.E, EL = leaderOf(st, 'E');
     if (!st.over && E.gauge >= 100 && EL && EL.hp > 0 && !E.announce) {
@@ -439,6 +482,23 @@
     }
   }
 
+  // ---------- 작전 패 ----------
+  function tacticById(id) { for (var i = 0; i < TACTICS.length; i++) if (TACTICS[i].id === id) return TACTICS[i]; return null; }
+  function offerTactics(st) {
+    var us = alive(st, 'A'), n = { melee: 0, ranged: 0, sword: 0, spear: 0, fire: 0 };
+    us.forEach(function (u) {
+      if (u.w === 'sword' || u.w === 'axe' || u.w === 'spear') n.melee++;
+      if (RANGED[u.w]) n.ranged++;
+      if (u.w === 'sword') n.sword++; if (u.w === 'spear') n.spear++; if (u.w === 'gun' || u.w === 'sj') n.fire++;
+    });
+    var pool = TACTICS.filter(function (T) {
+      return !T.need || (T.need === 'melee' && n.melee) || (T.need === 'ranged' && n.ranged) || (T.need === 'sword' && n.sword) ||
+        (T.need === 'spear2' && n.spear >= 2) || (T.need === 'fire2' && n.fire >= 2);
+    });
+    var out = [], start = ((st.turn - 1) * 3) % pool.length;
+    for (var k = 0; k < 3 && k < pool.length; k++) out.push(pool[(start + k) % pool.length]);
+    return out;
+  }
   // ---------- 자동 지휘 (자동 전투와 시험용) ----------
   function autoOrders(st) {
     var S = st.sides.A, L = leaderOf(st, 'A');
@@ -448,7 +508,12 @@
       var t = es.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
       cmdFocus(st, t.id);
     }
-    return { ult: S.gauge >= 100, priv: !!canRevive(st) && st.turn >= 8 };
+    var offer = offerTactics(st), ids = offer.map(function (T) { return T.id; });
+    var pref = st.sides.E.announce ? ['phalanx', 'wall', 'rally'] : [];
+    pref = pref.concat(['charge', 'volley', 'lure', 'reload', 'raid', 'wall', 'rally', 'phalanx']);
+    var pick = null;
+    for (var i = 0; i < pref.length && !pick; i++) if (ids.indexOf(pref[i]) >= 0) pick = pref[i];
+    return { ult: S.gauge >= 100, priv: !!canRevive(st) && st.turn >= 8, tactic: pick };
   }
 
   // ---------- 임무 ----------
@@ -488,7 +553,7 @@
 
   var API = { WEAPONS: WEAPONS, TRAITS: TRAITS, DMG: DMG, DECK: DECK, GAUGE: GAUGE, RULES: RULES, LEADERS: LEADERS,
     MISSIONS: MISSIONS, PRESETS: PRESETS, CHAR: CHAR,
-    newBattle: newBattle, missionCfg: missionCfg, resolveTurn: resolveTurn, autoOrders: autoOrders,
+    TACTICS: TACTICS, offerTactics: offerTactics, newBattle: newBattle, missionCfg: missionCfg, resolveTurn: resolveTurn, autoOrders: autoOrders,
     cmdFocus: cmdFocus, cmdGuard: cmdGuard, cmdSwap: cmdSwap, canRevive: canRevive,
     alive: alive, unitAt: unitAt, byId: byId, leaderOf: leaderOf, traitCounts: traitCounts,
     colUnits: colUnits, hpRatio: hpRatio };

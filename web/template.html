@@ -45,7 +45,7 @@ details li{margin:4px 0}
 </style>
 <section id="home">
 <div class="hero">
-<h1>조선 난세록<span class="beta">베타 0.3</span></h1>
+<h1>조선 난세록<span class="beta">베타 0.4</span></h1>
 <p>이몽학의 꿈 · 가상의 조선을 무대로 한 이야기이며 실제 역사와 다릅니다. 그림은 임시 표시입니다.</p>
 </div>
 <h2 class="sec">단장 고르기</h2>
@@ -59,6 +59,7 @@ details li{margin:4px 0}
 <li>아군 15칸과 적 15칸이 마주 섭니다. 위쪽이 적, 아래쪽이 아군이고 서로 가까운 줄이 선봉입니다.</li>
 <li>매 턴 전원이 자동으로 공격합니다. 검과 도끼는 자기 열의 맨 앞에 서야 공격하고, 창은 중군에서도 찌릅니다.</li>
 <li>궁과 화기는 뒤쪽 적도 쏩니다. 앞에 아군이 서 있는 적은 원거리 피해를 덜 받습니다.</li>
+<li>턴마다 작전 세 장 중 하나를 고릅니다. 덱에 넣은 무기에 따라 나오는 작전이 달라집니다.</li>
 <li>턴마다 지시를 세 번 쓸 수 있습니다. 집중은 표적 지정(궁과 화기는 아무 적, 검은 맨 앞에 선 적), 방어는 피해 절반, 교대는 자리 바꾸기입니다.</li>
 <li>기세가 가득 차면 단장 필살기를 쓸 수 있습니다. 같은 무기 5명이면 덱 필살기가 저절로 나갑니다.</li>
 <li>단장이 쓰러지면 집니다. 적 두목을 쓰러뜨리거나 전멸시키면 이깁니다. 30턴을 넘기면 남은 체력으로 가립니다.</li>
@@ -117,6 +118,11 @@ details li{margin:4px 0}
 .cmd .btn.on{border-color:var(--goldt);background:#3a3016}
 .dots{display:flex;gap:5px;align-items:center}
 .dot{width:11px;height:11px;border-radius:50%;border:1.5px solid #5b6a62}.dot.on{background:var(--jade);border-color:var(--jade)}
+.tac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tbtn{min-height:76px;padding:7px 6px;border-radius:12px;border:1px solid var(--line);background:#24201a;text-align:left;display:flex;flex-direction:column;gap:3px}
+.tbtn strong{font:700 15px 'Noto Serif KR',serif;color:var(--goldt)}
+.tbtn span{font-size:11px;line-height:1.3;color:var(--muted)}
+.tbtn.on{border-color:var(--goldt);background:#3a3016;outline:2px solid var(--goldt)}
 .act{display:grid;grid-template-columns:2fr 1.3fr 1fr;gap:6px;margin-top:8px}
 #log{margin-top:8px;min-height:36px;font-size:12px;color:var(--muted)}
 .cell.acting{transform:scale(1.1);z-index:2;box-shadow:0 0 0 2px var(--goldt)}
@@ -151,6 +157,8 @@ details li{margin:4px 0}
 <div class="rowbtn" style="justify-content:space-between"><span class="small">남은 지시</span><span class="dots" id="cmdDots"></span></div>
 <div class="cmd"><button type="button" class="btn" id="m_focus">집중</button><button type="button" class="btn" id="m_guard">방어</button><button type="button" class="btn" id="m_swap">교대</button></div>
 <p class="small" id="cmdHint" style="margin:6px 0 0;min-height:36px"></p>
+<h2 class="sec" style="margin:12px 0 6px;font-size:14px">이번 턴 작전 <span class="small" style="display:inline">하나를 고르세요</span></h2>
+<div class="tac" id="tactics"></div>
 <div class="act"><button type="button" class="btn pri" id="btnGo">턴 진행</button><button type="button" class="btn" id="btnAuto">끝까지 자동</button><button type="button" class="btn" id="btnSpeed">속도 ×1</button></div>
 <p id="log" aria-live="polite"></p>
 <div id="result" hidden><div class="card"><h2 id="resTitle"></h2><p id="resText" class="small" style="margin:10px 0 16px"></p><div class="rowbtn" style="justify-content:center"><button type="button" class="btn pri" id="btnRetry">다시 하기</button><button type="button" class="btn" id="btnList">임무 목록</button></div></div></div>

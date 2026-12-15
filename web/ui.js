@@ -7,7 +7,7 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 시 무시 */ } }
   };
   var app = { leader: store.get('jn_leader', 'hong'), cleared: store.get('jn_cleared', {}), st: null, mission: null,
-    mode: null, swapFrom: null, queued: { ult: false, priv: false }, busy: false, auto: false, speed: 1,
+    mode: null, swapFrom: null, queued: { ult: false, priv: false, tactic: null }, busy: false, auto: false, speed: 1,
     disp: {}, formSel: null, decks: store.get('jn_decks', {}) };
   var ROWS = ['선봉', '중군', '후위'];
   var PAL = [['s', '검'], ['a', '도끼'], ['p', '창'], ['b', '궁'], ['g', '조총'], ['j', '승자총통'], ['L', '단장'], ['.', '비우기']];
@@ -112,7 +112,7 @@
   function startBattle(m) {
     app.mission = m;
     app.st = E.newBattle(E.missionCfg(m, deck(app.leader), app.leader));
-    app.mode = null; app.swapFrom = null; app.queued = { ult: false, priv: false }; app.busy = false; app.auto = false;
+    app.mode = null; app.swapFrom = null; app.queued = { ult: false, priv: false, tactic: null }; app.busy = false; app.auto = false;
     $('result').hidden = true; $('log').textContent = m.desc;
     syncDisp(); show('battle'); renderBattle();
   }
@@ -184,7 +184,15 @@
       : app.mode === 'guard' ? '방어할 아군을 누르세요. 이번 턴 피해가 절반, 공격은 쉽니다.'
       : app.mode === 'swap' ? (app.swapFrom ? '바꿀 상대 칸을 누르세요. 빈칸도 됩니다.' : '옮길 아군 칸을 누르세요. 옮긴 단원은 이번 턴 공격을 쉽니다.')
       : '지시 없이 진행하면 전원이 자기 앞 열의 적을 공격합니다.';
-    $('btnGo').disabled = app.busy || !!st.over; $('btnAuto').textContent = app.auto ? '자동 멈춤' : '끝까지 자동';
+    var tb = $('tactics'); tb.innerHTML = '';
+    E.offerTactics(st).forEach(function (T) {
+      var b = el('button', 'tbtn' + (app.queued.tactic === T.id ? ' on' : '')); b.type = 'button'; b.disabled = app.busy || !!st.over;
+      b.appendChild(el('strong', null, T.name)); b.appendChild(el('span', null, T.desc));
+      b.onclick = function () { app.queued.tactic = app.queued.tactic === T.id ? null : T.id; renderBattle(); };
+      tb.appendChild(b);
+    });
+    $('btnGo').textContent = app.queued.tactic ? '턴 진행' : '작전을 고르세요';
+    $('btnGo').disabled = app.busy || !!st.over || !app.queued.tactic; $('btnAuto').textContent = app.auto ? '자동 멈춤' : '끝까지 자동';
     $('btnAuto').disabled = !!st.over; $('btnSpeed').textContent = '속도 ×' + app.speed;
   }
   function tapCell(s, r, c, u) {
@@ -240,7 +248,7 @@
     app.busy = true; app.mode = null; app.swapFrom = null; renderBattle();
     var ev = E.resolveTurn(app.st, orders);
     await play(ev);
-    syncDisp(); app.queued = { ult: false, priv: false }; app.busy = false; renderBattle();
+    syncDisp(); app.queued = { ult: false, priv: false, tactic: null }; app.busy = false; renderBattle();
     if (app.st.over) return finish();
     if (app.auto) setTimeout(function () { if (app.auto) go(E.autoOrders(app.st)); }, 150 / app.speed);
   }
@@ -262,7 +270,7 @@
   });
   $('btnUlt').onclick = function () { app.queued.ult = !app.queued.ult; renderBattle(); };
   $('btnPriv').onclick = function () { app.queued.priv = !app.queued.priv; renderBattle(); };
-  $('btnGo').onclick = function () { go({ ult: app.queued.ult, priv: app.queued.priv }); };
+  $('btnGo').onclick = function () { go({ ult: app.queued.ult, priv: app.queued.priv, tactic: app.queued.tactic }); };
   $('btnAuto').onclick = function () { app.auto = !app.auto; renderBattle(); if (app.auto && !app.busy) go(E.autoOrders(app.st)); };
   $('btnSpeed').onclick = function () { app.speed = app.speed === 1 ? 2 : app.speed === 2 ? 4 : 1; renderBattle(); };
   $('btnQuit').onclick = function () { app.auto = false; renderHome(); show('home'); };
