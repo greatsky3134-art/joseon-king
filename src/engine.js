@@ -24,7 +24,7 @@
     fire: { name: '화기', ult: '일제 사격' }
   };
   var DMG = {
-    sword: 100, joint: 0.6,
+    sword: 100, twin: 0.6, joint: 0.6,
     axeMain: 70, axeSide: 45,
     spearFront: 70, spearBehind: 50, spearFromSecond: 80,
     bow: 65,
@@ -43,12 +43,14 @@
   var RULES = { maxTurn: 30, cmdPoints: 3, reviveHp: 0.5 };
 
   var LEADERS = {
-    hong: { name: '홍길동', w: 'sword', hp: 2400, ult: { name: '분신 난무', type: 'fronts', dmg: 200 },
-      desc: '적 열마다 맨 앞 1명씩, 최대 5명에게 큰 피해' },
-    lim: { name: '임꺽정', w: 'axe', hp: 2700, ult: { name: '태산 내려찍기', type: 'column', dmg: 230, stun: 1 },
+    hong: { name: '홍길동', w: 'sword', weaponName: '쌍단도', twin: true, hp: 2400, ult: { name: '분신 난무', type: 'fronts', dmg: 200 },
+      desc: '적 열마다 맨 앞 1명씩, 최대 5명에게 큰 피해. 평소에는 쌍단도로 두 번 벰' },
+    lim: { name: '임꺽정', w: 'axe', weaponName: '도끼', hp: 2700, ult: { name: '태산 내려찍기', type: 'column', dmg: 230, stun: 1 },
       desc: '자기 앞 열의 적 전부에게 큰 피해, 살아남으면 기절' },
-    lee: { name: '이몽학', w: 'spear', hp: 2500, ult: { name: '민심의 함성', type: 'fronts', dmg: 110, fear: 2, drain: 30 },
+    lee: { name: '이몽학', w: 'sword', weaponName: '조선검', hp: 2500, ult: { name: '민심의 함성', type: 'fronts', dmg: 110, fear: 2, drain: 30 },
       desc: '적 맨 앞줄에 피해와 공포, 적 두목의 기세를 깎음' },
+    jeong: { name: '정여립', w: 'bow', weaponName: '활', hp: 2000, ult: { name: '대동계 일제 사격', type: 'volley', dmg: 130 },
+      desc: '아군 궁수 한 명마다 화살 한 발, 그때그때 체력이 가장 낮은 적을 맞힘' },
     // 적 두목
     wako: { name: '왜구 두목', w: 'sword', hp: 2200, ult: { name: '일섬', type: 'fronts', dmg: 150 } },
     podo: { name: '포도대장', w: 'spear', hp: 2300, ult: { name: '포박령', type: 'fronts', dmg: 70, stun: 1 } },
@@ -192,8 +194,12 @@
       t = front(st, es, pc.c);
       ev.push({ t: 'act', id: u.id });
       var fear = t.fear > 0;
-      hit(st, u, t, DMG.sword * m * j, ev);
-      if (fear && t.hp > 0) hit(st, u, t, DMG.sword * m * j * DMG.comboFearSword, ev);
+      if (u.leader && LEADERS[S.leaderKey].twin) {
+        hit(st, u, t, DMG.sword * DMG.twin * m * j, ev);
+        if (t.hp <= 0) t = front(st, es, pc.c);
+        if (t) hit(st, u, t, DMG.sword * DMG.twin * m * j, ev);
+      } else hit(st, u, t, DMG.sword * m * j, ev);
+      if (fear && t && t.hp > 0) hit(st, u, t, DMG.sword * m * j * DMG.comboFearSword, ev);
     } else if (u.w === 'axe' || u.w === 'club') {
       if (ahead > 0) return;
       t = front(st, es, pc.c);
@@ -319,6 +325,11 @@
       pc = pickCol(st, es, L.c); if (pc) colUnits(st, es, pc.c).forEach(eff);
     } else if (ult.type === 'all') {
       alive(st, es).forEach(eff);
+    } else if (ult.type === 'volley') {
+      alive(st, s).filter(function (u) { return u.w === 'bow'; }).forEach(function () {
+        var ts = alive(st, es).sort(function (a, b) { return a.hp - b.hp; });
+        if (ts.length) hit(st, L, ts[0], ult.dmg * m, ev);
+      });
     } else if (ult.type === 'rears') {
       for (c = 0; c < 5; c++) { var l = colUnits(st, es, c); if (l.length) eff(l[l.length - 1]); }
     }
@@ -465,7 +476,8 @@
   var PRESETS = {
     hong: { name: '검 중심 균형', grid: ['sssss', 'pbLbp', 'bggbg'] },
     lim: { name: '도끼 앞줄', grid: ['aaLaa', 'apspa', 'bbgbb'] },
-    lee: { name: '창벽과 화기', grid: ['ppppp', 'spLps', 'ggjgg'] }
+    lee: { name: '검과 화기', grid: ['sspss', 'pbLbp', 'gjgjg'] },
+    jeong: { name: '궁수대', grid: ['ppspp', 'sbbbs', 'bbLbb'] }
   };
   function missionCfg(m, allyGrid, allyLeader) {
     return { name: m.name, ally: allyGrid, allyLeader: allyLeader, enemy: m.enemy, enemyLeader: m.leader,

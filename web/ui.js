@@ -26,11 +26,11 @@
   // ---------- 첫 화면 ----------
   function renderHome() {
     var box = $('leaders'); box.innerHTML = '';
-    ['hong', 'lim', 'lee'].forEach(function (k) {
+    ['hong', 'lim', 'lee', 'jeong'].forEach(function (k) {
       var L = E.LEADERS[k], b = el('button', 'lead' + (app.leader === k ? ' on' : ''));
       b.type = 'button';
       b.appendChild(el('strong', null, L.name));
-      b.appendChild(el('span', 'tag', '주특기 ' + E.WEAPONS[L.w].name));
+      b.appendChild(el('span', 'tag', L.weaponName + ' · ' + E.TRAITS[E.WEAPONS[L.w].trait].name + ' 계열'));
       b.appendChild(el('span', 'small', L.ult.name + ': ' + L.desc));
       b.onclick = function () { app.leader = k; store.set('jn_leader', k); renderHome(); };
       box.appendChild(b);
