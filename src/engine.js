@@ -192,6 +192,8 @@
     if (u.w === 'sword') {
       if (ahead > 0) return;
       t = front(st, es, pc.c);
+      // 검은 표적을 고를 수 있다: 집중 지시한 적이 그 열의 맨 앞이면 어느 열이든 온전한 피해로 벤다
+      if (focus && front(st, es, focus.c) === focus) { t = focus; j = 1; pc = { c: focus.c, joint: false }; }
       ev.push({ t: 'act', id: u.id });
       var fear = t.fear > 0;
       if (u.leader && LEADERS[S.leaderKey].twin) {

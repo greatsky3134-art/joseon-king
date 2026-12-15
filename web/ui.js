@@ -180,7 +180,7 @@
     ['focus', 'guard', 'swap'].forEach(function (m) {
       var b = $('m_' + m); b.classList.toggle('on', app.mode === m); b.disabled = app.busy || A.cmd < 1;
     });
-    $('cmdHint').textContent = app.mode === 'focus' ? '노릴 적을 누르세요. 궁과 화기가 그 적을 쏩니다.'
+    $('cmdHint').textContent = app.mode === 'focus' ? '노릴 적을 누르세요. 궁과 화기가 그 적을 쏘고, 맨 앞에 선 적이면 검잡이 전원이 달려들어 벱니다.'
       : app.mode === 'guard' ? '방어할 아군을 누르세요. 이번 턴 피해가 절반, 공격은 쉽니다.'
       : app.mode === 'swap' ? (app.swapFrom ? '바꿀 상대 칸을 누르세요. 빈칸도 됩니다.' : '옮길 아군 칸을 누르세요. 옮긴 단원은 이번 턴 공격을 쉽니다.')
       : '지시 없이 진행하면 전원이 자기 앞 열의 적을 공격합니다.';
@@ -200,7 +200,7 @@
     renderBattle();
   }
   function describe(u) {
-    var t = { sword: '자기 앞 열의 맨 앞 적 1명. 앞에 적이 없으면 옆 열을 60%로 거듦', axe: '맨 앞 적과 그 양옆',
+    var t = { sword: '자기 앞 열의 맨 앞 적 1명. 집중 지시를 하면 어느 열이든 맨 앞에 선 적을 골라 벰', axe: '맨 앞 적과 그 양옆',
       spear: '맨 앞 적과 그 뒤 1명. 중군에서는 맨 앞만', bow: '아무 적이나. 지시가 없으면 앞 열',
       gun: '아무 적과 주변. 쏘고 한 턴 장전, 비 오면 불발', sj: '적의 둘째 줄에 최대 피해, 셋째 줄은 못 맞힘',
       tiger: '열의 맨 뒤를 덮침', club: '맨 앞과 양옆, 세 번째마다 기절' }[u.w];
